@@ -17,7 +17,7 @@ index 1205a97..c6e1420 100644
       * Checks the server was able to calculate M2.
       * This requires setting the server's public key {@see Client.setB}.
 diff --git a/node_modules/fast-srp-hap/lib/srp.js b/node_modules/fast-srp-hap/lib/srp.js
-index 6926274..a3481dc 100644
+index 6926274..b34ebea 100644
 --- a/node_modules/fast-srp-hap/lib/srp.js
 +++ b/node_modules/fast-srp-hap/lib/srp.js
 @@ -62,7 +62,7 @@ function getx(params, salt, I, P) {
@@ -29,6 +29,15 @@ index 6926274..a3481dc 100644
          .digest();
      const hashX = crypto_1.default.createHash(params.hash)
          .update(salt)
+@@ -264,7 +264,7 @@ function getM1(params, u_buf, s_buf, A_buf, B_buf, K_buf) {
+         assertIsBuffer(B_buf, "server public key (B)");
+         assertIsBuffer(K_buf, "session key (K)");
+         const hN = crypto_1.default.createHash(params.hash).update(params.N.toBuffer(true)).digest();
+-        const hG = crypto_1.default.createHash(params.hash).update(params.g.toBuffer(true)).digest();
++        const hG = crypto_1.default.createHash(params.hash).update(padToN(params.g, params)).digest();
+         for (let i = 0; i < hN.length; i++) {
+             hN[i] ^= hG[i];
+         }
 @@ -363,6 +363,18 @@ class SrpClient {
          }
          return this._M1;
