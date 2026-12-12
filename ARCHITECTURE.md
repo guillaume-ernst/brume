@@ -28,7 +28,7 @@ The seam between UI and Apple.
   1. resolve `409` (Apple's "action needed" status) instead of rejecting;
   2. verbose error logging of request/response.
 - `iCloudSession.request()` is the only egress point: after every response it harvests `X-Apple-*`/`scnt` headers into `sessionData`, then persists `sessionData` and the serialized jar to `LocalStorage` (unless `updateLocalStorage = false`, used by HME calls).
-- `iCloudService` holds `appleID`, `clientID` (`auth-<uuidv1>`), `sessionData`, `webservices`, and `data` (the `validate` response: `dsInfo`, `hsaTrustedBrowser`, …). `hideMyEmail` lazily builds a `HideMyEmailService` from `webservices["premiummailsettings"].url`.
+- `iCloudService` holds `appleID` (defaults to `"cookie-session-user"`, only used for storage keys), `sessionData`, `webservices`, and `data` (the `validate` response: `dsInfo`, `webservices`). `hideMyEmail` lazily builds a `HideMyEmailService` from `webservices["premiummailsettings"].url`.
 
 ### `HideMyEmailService` (`src/api/hide-my-email.ts`)
 
@@ -36,21 +36,20 @@ Thin endpoint wrapper. Reads hit `v2/hme/list`; writes hit `v1/hme/{generate,res
 
 ### Errors (`src/api/errors.ts`)
 
-`iCloudError` base → `iCloudAPIResponseError` (with `iCloudServiceNotActivatedError` subtype), `iCloudFailedLoginError`, `iCloud2FAError`, `iCloudNetworkError`, `iCloud2SARequiredError`. `iCloudSession.getError()` maps `AxiosError` + Apple's error payload to these, using `ERROR_MAPPINGS` for known codes.
+`iCloudError` base → `iCloudAPIResponseError` (with `iCloudServiceNotActivatedError` subtype), `iCloudFailedLoginError`, `iCloudNetworkError`. `iCloudSession.getError()` maps `AxiosError` + Apple's error payload to these, using `ERROR_MAPPINGS` for known codes.
 
 ## Authentication
 
-**Active path — session cookie.** The `sessionCookie` extension preference holds a raw `Cookie` header copied from an authenticated `icloud.com` session. `iCloudSession.init()` sets it as a default `Cookie` header (plus `Origin`/`Referer`); `authenticate()` then just calls `POST setup.icloud.com/setup/ws/1/validate`. Success yields `data.webservices`, from which the HME service URL is read. Cookie mode uses the literal identity `"cookie-session-user"` for storage keys.
+**Session cookie — the only path.** The `sessionCookie` extension preference holds a raw `Cookie` header copied from an authenticated `icloud.com` session. `iCloudSession.init()` sets it as a default `Cookie` header (plus `Origin`/`Referer`); `authenticate()` then just calls `POST setup.icloud.com/setup/ws/1/validate`. Success yields `data.webservices`, from which the HME service URL is read. The literal identity `"cookie-session-user"` namespaces the storage keys.
 
-**Legacy path — SRP + 2FA (non-functional, kept for reference).** `srpAuthenticate()` runs Apple's SRP variant against `idmsa.apple.com/appleauth/auth` using a patched `fast-srp-hap` (`computeM2`, RFC 5054 `g` padding, custom `hashIP`), then `authenticateWithToken()` exchanges the session token at `setup/ws/1/accountLogin`. `requires2FA` / `validate2FACode` / `sendVerificationCode` / `trustSession` cover the HSA2 flow, including the `scnt` header dance in `getAuthHeaders(true)`. Apple has since changed their crypto; treat this as documentation, not a fallback.
+When no cookie is set (or the session expired), `components/Login.tsx` renders a setup guide with actions to open the extension preferences and `icloud.com`, instead of the original credentials form — the upstream SRP + 2FA flow (`idmsa.apple.com` signin, `accountLogin`, `verify/*`, `2sv/trust`) stopped working after Apple changed their crypto and was removed in December 2026. Git history preserves it if a working protocol is ever reverse-engineered again.
 
 ## State & persistence
 
 | Where | What |
 |---|---|
-| `LocalStorage["<appleID>.session"]` | `sessionData`: clientID + harvested `X-Apple-*`/`scnt` tokens |
+| `LocalStorage["<appleID>.session"]` | `sessionData`: harvested `X-Apple-*`/`scnt` tokens |
 | `LocalStorage["<appleID>.cookies"]` | serialized `tough-cookie` jar |
-| `LocalStorage["appleID"]` | remembered login (legacy path only) |
 | Extension preference `sessionCookie` | injected `Cookie` header (password field, stored by Raycast) |
 | Command preference `sortByCreationDate` | list ordering toggle |
 

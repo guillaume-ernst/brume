@@ -4,6 +4,12 @@
 
 ### Changed
 - Renamed the extension to **Brume** and took over maintenance under `guillaume-ernst`
+- Updated all dependencies: `@raycast/api` 2.x, `@raycast/utils` 2.x, `axios` 1.22, `axios-cookiejar-support` 7, `tough-cookie` 6
+- Moved to `@raycast/eslint-config` 2.x with ESLint 9 flat config, TypeScript 5.9, `@types/react` 19
+- When no session cookie is configured, commands now show a setup guide (open preferences / icloud.com) instead of the non-functional credentials form
+
+### Removed
+- Legacy SRP + 2FA authentication path — permanently broken by Apple's crypto changes (`fast-srp-hap`, `patch-package`, `uuid` dependencies dropped with it)
 
 ## [1.0.1] - 2026-01-14
 

@@ -14,10 +14,10 @@ Two commands, both declared in `package.json` (`commands[]`):
 ## Commands
 
 ```bash
-npm install      # installs deps, then postinstall applies patches/ via patch-package
+npm install      # installs deps
 npm run dev      # ray develop — hot-reload into a running Raycast instance
 npm run build    # ray build — validates manifest, typechecks, bundles
-npm run lint     # ray lint (@raycast eslint config)
+npm run lint     # ray lint (ESLint flat config + Prettier via @raycast/eslint-config 2.x)
 npm run fix-lint # ray lint --fix
 ```
 
@@ -25,9 +25,8 @@ There are no tests. Verification = `npm run lint` + `npm run build`, then manual
 
 ## Hard-won context — read before editing
 
-- **Authentication is session-cookie injection, not SRP.** The user pastes the full `Cookie` header of an authenticated `icloud.com` browser session into the `sessionCookie` preference (setup steps in README). `iCloudService.authenticate()` short-circuits to `validateToken()` when that preference is set.
-- **The legacy SRP + 2FA path is dead code kept for reference.** `srpAuthenticate`, `authenticateWithToken`, `validate2FACode`, `sendVerificationCode`, `trustSession`, plus `LoginForm` / `TwoFactorAuthForm` — Apple changed their auth crypto and this path cannot succeed. Do not attempt to "fix" it speculatively; removing it is a legitimate cleanup but should be a deliberate change, not a side effect.
-- **`patches/fast-srp-hap+2.0.4.patch` exists only for the legacy SRP path** (adds `computeM2()`, RFC 5054 `g`-padding, fixes the `I` mix-in in `hashIP`). Applied by patch-package on postinstall. If the SRP path is ever deleted, `fast-srp-hap`, the patch, and patch-package can go with it.
+- **Authentication is session-cookie injection only.** The user pastes the full `Cookie` header of an authenticated `icloud.com` browser session into the `sessionCookie` preference (setup steps in README). `iCloudService.authenticate()` is just `POST /setup/ws/1/validate`. The legacy SRP + 2FA path was removed in December 2026 (Apple broke it permanently) — check `git log` if you ever need it as reference.
+- **`npm audit` is expected to show ~10 vulnerabilities**, all transitive through `react-devtools@8` (dev-only peer of `@raycast/api`, never bundled into the built extension). No upstream fix exists. They are triaged in `audit-ci.jsonc` — don't try to `npm audit fix --force` (it would downgrade react-devtools to 1.x and break the peer requirement).
 - **Every `HideMyEmailService` call must send `Content-Type: application/json`** — Apple rejects requests without it (fixed in 1.0.1).
 - `getAllAdresses()` (sic — the typo is in the method name) hits `v2/hme/list`; all mutations hit `v1/hme/*` on the `premiummailsettings` webservice URL returned by `validateToken()`. Don't "fix" the typo without updating call sites.
 - An axios interceptor **resolves HTTP 409 instead of rejecting** — Apple uses 409 for "action needed" responses; requests then inspect `response.data.success`.
@@ -50,7 +49,8 @@ There are no tests. Verification = `npm run lint` + `npm run build`, then manual
 - `src/api/hide-my-email.ts` — `HideMyEmailService`: thin wrapper over the `premiummailsettings` endpoints + `HideMyEmail`/`MetaData` types
 - `src/api/errors.ts` — `iCloudError` hierarchy + Apple error-code mappings
 - `src/api/utils.ts` — `getNestedHeader`, `hashPassword` (SRP only)
-- `src/components/Login.tsx` — auth gate rendered by both commands until an `iCloudService` is ready
-- `src/components/forms/` — `AddressForm`, `MetaDataForm` (built on `useForm` from `@raycast/utils`), `LoginForm`, `TwoFactorAuthForm` (legacy)
+- `src/components/Login.tsx` — auth gate rendered by both commands until an `iCloudService` is ready; shows a setup guide (open preferences / icloud.com) when no cookie is set or the session expired
+- `src/components/forms/` — `AddressForm`, `MetaDataForm` (built on `useForm` from `@raycast/utils`)
 - `metadata/` — store screenshots (`brume-*.png`), `assets/extension-icon.png`
+- `audit-ci.jsonc` — npm-audit triage: allowlisted dev-only `react-devtools` advisories with notes and review expiry
 - See [ARCHITECTURE.md](ARCHITECTURE.md) for the request flow and data model.
