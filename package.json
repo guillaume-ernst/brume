@@ -44,22 +44,20 @@
     }
   ],
   "dependencies": {
-    "@raycast/api": "^1.85.0",
-    "@raycast/utils": "^1.17.0",
-    "axios": "^1.7.7",
-    "axios-cookiejar-support": "^5.0.3",
-    "fast-srp-hap": "^2.0.4",
-    "patch-package": "^8.0.0",
-    "tough-cookie": "^5.0.0",
-    "uuid": "^11.0.2"
+    "@raycast/api": "~2.15.1",
+    "@raycast/utils": "^2.3.3",
+    "axios": "^1.22.0",
+    "axios-cookiejar-support": "^7.0.0",
+    "tough-cookie": "6.1.0"
   },
   "devDependencies": {
-    "@raycast/eslint-config": "^1.0.11",
-    "@types/node": "20.8.10",
-    "@types/react": "18.3.3",
-    "eslint": "^8.57.0",
-    "prettier": "^3.3.3",
-    "typescript": "^5.4.5"
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "26.6.5",
+    "@types/react": "^19.3.3",
+    "eslint": "^9.39.2",
+    "prettier": "^3.10.2",
+    "react-devtools": "8.0.0",
+    "typescript": "~5.9.3"
   },
   "scripts": {
     "build": "ray build",
@@ -67,7 +65,6 @@
     "fix-lint": "ray lint --fix",
     "lint": "ray lint",
     "prepublishOnly": "echo \"\\n\\nIt seems like you are trying to publish the Raycast extension to npm.\\n\\nIf you did intend to publish it to npm, remove the \\`prepublishOnly\\` script and rerun \\`npm publish\\` again.\\nIf you wanted to publish it to the Raycast Store instead, use \\`npm run publish\\` instead.\\n\\n\" && exit 1",
-    "publish": "npx @raycast/api@latest publish",
-    "postinstall": "patch-package"
+    "publish": "npx @raycast/api@latest publish"
   }
 }

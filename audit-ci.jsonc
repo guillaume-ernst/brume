@@ -1,0 +1,69 @@
+{
+  // New advisories fail the audit at any severity.
+  "low": true,
+  "moderate": true,
+  "high": true,
+  "critical": true,
+  // All entries below share the same root cause: they are transitive
+  // dependencies of `react-devtools@8` — a dev-only debugging tool declared as
+  // a peer dependency by `@raycast/api@2.x`. It never ships inside the built
+  // extension (`ray build` bundles only the src entry points) and only runs
+  // locally during `ray develop`. No fixed upstream release exists
+  // (react-devtools 8.0.0 is the latest; extract-zip has no fixed version at
+  // all). Re-triage when @raycast/api bumps its react-devtools peer.
+  "allowlist": [
+    { "GHSA-3xgq-45jj-v275": { "active": true, "notes": "cross-spawn ReDoS, via react-devtools (dev-only, never bundled). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-ghv9-86vm-4v8m": { "active": true, "notes": "cross-spawn Windows batch-file injection, via react-devtools (dev-only; platform is macOS). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-w3gc-668g-rf8f": { "active": true, "notes": "cross-spawn Windows command injection, via react-devtools (dev-only; platform is macOS). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-jmr9-qjv8-65gv": { "active": true, "notes": "extract-zip symlink path traversal, via react-devtools>electron (dev-only install step). No fixed version exists (all versions affected).", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-7pqw-9j4j-h8q3": { "active": true, "notes": "extract-zip arbitrary file writes, via react-devtools>electron (dev-only install step). No fixed version exists (all versions affected).", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-pfrx-2q88-qq97": { "active": true, "notes": "got redirect to UNIX socket, via react-devtools>update-notifier (dev-only update check against npmjs). Fixed version blocked by react-devtools's own dependency ranges.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-7m48-wc93-9g85": { "active": true, "notes": "Electron ASAR integrity bypass, via react-devtools (dev-only Electron app, renders the extension's own React tree). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-6r2x-8pq8-9489": { "active": true, "notes": "Electron heap buffer overflow, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-vmqv-hx8q-j7mg": { "active": true, "notes": "Electron ASAR integrity bypass via resource modification, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-5rqw-r77c-jp79": { "active": true, "notes": "Electron AppleScript injection on macOS, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-xj5x-m3f3-5x3h": { "active": true, "notes": "Electron service-worker IPC spoofing, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-r5p7-gp4j-qhrx": { "active": true, "notes": "Electron incorrect iframe origin, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-3c8v-cfp5-9885": { "active": true, "notes": "Electron out-of-bounds read in second-instance IPC, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-xwr5-m59h-vwqr": { "active": true, "notes": "Electron nodeIntegrationInWorker scoping, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-532v-xpq5-8h95": { "active": true, "notes": "Electron use-after-free in offscreen paint, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-mwmh-mq4g-g6gr": { "active": true, "notes": "Electron registry path injection (Windows), via react-devtools (dev-only; platform is macOS). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-9w97-2464-8783": { "active": true, "notes": "Electron use-after-free in save dialog, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-8337-3p73-46f4": { "active": true, "notes": "Electron use-after-free in WebContents permission callbacks, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-jjp3-mq3x-295m": { "active": true, "notes": "Electron use-after-free in PowerMonitor, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-jfqx-fxh3-c62j": { "active": true, "notes": "Electron unquoted path in setLoginItemSettings (Windows), via react-devtools (dev-only; platform is macOS). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-4p4r-m79c-wq3v": { "active": true, "notes": "Electron HTTP header injection in custom protocol handlers, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-9899-m83m-qhpj": { "active": true, "notes": "Electron USB device selection not validated, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-f37v-82c4-4x64": { "active": true, "notes": "Electron clipboard.readImage crash, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-f3pv-wv63-48x8": { "active": true, "notes": "Electron window.open target scoping, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-9wfr-w7mm-pc7f": { "active": true, "notes": "Electron command-line switch injection, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-jm7p-cc5g-qwxx": { "active": true, "notes": "Electron spoofable code-sign check, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-v3j7-r9gq-3gjw": { "active": true, "notes": "Electron custom protocol CORS bypass, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-m55f-7gqj-fr98": { "active": true, "notes": "Electron extension tab APIs across sessions, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-5c9j-mhmv-5xgx": { "active": true, "notes": "Electron shell.openPath null-byte bypass, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-h7rp-cf8h-j98x": { "active": true, "notes": "Electron context-isolation bypass via Function.prototype.bind, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-x8rc-wpg4-grpf": { "active": true, "notes": "Electron cross-origin autofill popup positioning, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-9pf5-hg6p-4pwp": { "active": true, "notes": "Electron permission-check origin confusion, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-pfmc-3mgc-p6fp": { "active": true, "notes": "Electron off-screen rendering geometry trust, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-v64r-4m7r-3mvq": { "active": true, "notes": "Electron redirect into local file loader, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-v93f-fgjr-hjrj": { "active": true, "notes": "Electron window.open privileged features, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-9f4c-93c8-jc8g": { "active": true, "notes": "Electron sandboxed iframe external-protocol launch, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-p2rr-rvmm-c5fp": { "active": true, "notes": "Electron sandboxed iframe protocol-handler launch, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-f2r8-jv7c-xqmp": { "active": true, "notes": "Electron DevTools embedder arbitrary file open, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-ff2p-hmqr-hxm4": { "active": true, "notes": "Electron contextBridge prototype setters, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-4f78-qhmw-8j8m": { "active": true, "notes": "Electron DevTools JS injection via dock state, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-hq2x-r82h-9wj4": { "active": true, "notes": "Electron popup sandbox-restriction drop, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-gr2m-v5gq-v685": { "active": true, "notes": "Electron sandbox inheritance for windows, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-j84w-jfhq-vhvj": { "active": true, "notes": "Electron file/HTTP protocol cross-origin reads, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-vv43-5jgx-7qv8": { "active": true, "notes": "Electron Squirrel.Mac update race, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-9qh4-3jw8-366w": { "active": true, "notes": "Electron webview Node integration in workers, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-fw47-9c62-h3vw": { "active": true, "notes": "Electron HID/USB permission origin confusion, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-2p8c-gr87-2676": { "active": true, "notes": "Electron SameSite cookie restriction gap, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-x562-297c-g43g": { "active": true, "notes": "Electron pointer-lock origin confusion, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-98mx-cjp9-gchm": { "active": true, "notes": "Electron tabs.query data exposure, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-3qxv-5xgr-q7w9": { "active": true, "notes": "Electron GPU-supplied frame geometry trust, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-h3v5-h239-pg29": { "active": true, "notes": "Electron off-screen rendering on macOS, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-997q-gvvc-jwmx": { "active": true, "notes": "Electron openExternal origin confusion, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } },
+    { "GHSA-jr5w-w6x2-84p9": { "active": true, "notes": "Electron eMudhra certificate mitigation, via react-devtools (dev-only). No fixed version in range.", "expiry": "12 june 2026 11:00" } }
+  ]
+}

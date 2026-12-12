@@ -1,4 +1,4 @@
-import { Form, Action, ActionPanel, showToast, Toast, useNavigation } from "@raycast/api";
+import { Form, Action, ActionPanel, Keyboard, showToast, Toast, useNavigation } from "@raycast/api";
 import { useForm } from "@raycast/utils";
 import { useEffect, useState, useRef } from "react";
 import { iCloudService } from "../../api/connect";
@@ -83,7 +83,7 @@ export function AddressForm({
               setAddressOption(null);
               await generate();
             }}
-            shortcut={{ modifiers: ["cmd"], key: "n" }}
+            shortcut={Keyboard.Shortcut.Common.New}
           />
         </ActionPanel>
       }
