@@ -11,6 +11,13 @@
 ### Removed
 - Legacy SRP + 2FA authentication path — permanently broken by Apple's crypto changes (`fast-srp-hap`, `patch-package`, `uuid` dependencies dropped with it)
 
+### Security
+- The session cookie is now only attached to `icloud.com`/`*.icloud.com` requests and redirects are never followed, so it cannot leak to another host
+- The error logger redacts `cookie`/`set-cookie`/`scnt`/`x-apple-*` headers
+
+### Added
+- Vitest unit suite (`tests/`) covering the iCloud API layer, error mapping, and the security invariants — `npm test`
+
 ## [1.0.1] - 2026-01-14
 
 ### Fixed

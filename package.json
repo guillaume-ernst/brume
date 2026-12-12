@@ -9,7 +9,9 @@
     "svenhofman"
   ],
   "license": "MIT",
-  "categories": ["Productivity"],
+  "categories": [
+    "Productivity"
+  ],
   "preferences": [
     {
       "name": "sessionCookie",
@@ -26,15 +28,17 @@
       "title": "List Emails",
       "description": "Lists all the Hide My Email addresses associated with iCloud account.",
       "mode": "view",
-      "preferences": [{
-        "name": "sortByCreationDate",
-        "title": "Sort list by creation date",
-        "label": "Sort list on most recently created address",
-        "description": "If enabled, the email list is sorted on most recently created.",
-        "type": "checkbox",
-        "required": false,
-        "default": false
-      }]
+      "preferences": [
+        {
+          "name": "sortByCreationDate",
+          "title": "Sort list by creation date",
+          "label": "Sort list on most recently created address",
+          "description": "If enabled, the email list is sorted on most recently created.",
+          "type": "checkbox",
+          "required": false,
+          "default": false
+        }
+      ]
     },
     {
       "name": "create-new-email",
@@ -57,13 +61,15 @@
     "eslint": "^9.39.2",
     "prettier": "^3.10.2",
     "react-devtools": "8.0.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "build": "ray build",
     "dev": "ray develop",
     "fix-lint": "ray lint --fix",
     "lint": "ray lint",
+    "test": "vitest run",
     "prepublishOnly": "echo \"\\n\\nIt seems like you are trying to publish the Raycast extension to npm.\\n\\nIf you did intend to publish it to npm, remove the \\`prepublishOnly\\` script and rerun \\`npm publish\\` again.\\nIf you wanted to publish it to the Raycast Store instead, use \\`npm run publish\\` instead.\\n\\n\" && exit 1",
     "publish": "npx @raycast/api@latest publish"
   }

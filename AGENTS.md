@@ -19,9 +19,10 @@ npm run dev      # ray develop — hot-reload into a running Raycast instance
 npm run build    # ray build — validates manifest, typechecks, bundles
 npm run lint     # ray lint (ESLint flat config + Prettier via @raycast/eslint-config 2.x)
 npm run fix-lint # ray lint --fix
+npm test         # vitest run — unit tests in tests/
 ```
 
-There are no tests. Verification = `npm run lint` + `npm run build`, then manual check via `npm run dev`.
+Unit tests (vitest, `tests/` mirroring `src/`) cover `src/api/*` and `src/utils.ts`: endpoint contracts, error mapping, and the security invariants (cookie host-scoping, `maxRedirects: 0`, header redaction, 409 resolution). `@raycast/api` and `axios-cookiejar-support` are mocked; axios traffic is intercepted by stubbing `instance.defaults.adapter`. The Raycast UI (`*.tsx`) is not testable outside the app — verify it via `npm run dev`. Full verification = `npm test` + `npm run lint` + `npm run build`.
 
 ## Hard-won context — read before editing
 
