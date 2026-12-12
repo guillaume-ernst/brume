@@ -4,6 +4,7 @@ import { AxiosAdapter, AxiosError, AxiosHeaders, AxiosResponse, InternalAxiosReq
 const mocks = vi.hoisted(() => ({
   storage: new Map<string, string>(),
   prefs: { sessionCookie: "test-session-cookie" as string | undefined },
+  extract: vi.fn(),
 }));
 
 vi.mock("@raycast/api", () => ({
@@ -17,6 +18,9 @@ vi.mock("@raycast/api", () => ({
 // The cookie jar still works (it's plain tough-cookie); the axios wrapper only
 // wires http agents, which the test adapter bypasses anyway.
 vi.mock("axios-cookiejar-support", () => ({ wrapper: (instance: never) => instance }));
+
+// Browser extraction shells out to sqlite3/security — always mocked in tests.
+vi.mock("../../src/api/browser-cookies", () => ({ extractICloudCookies: mocks.extract }));
 
 import { iCloudService, iCloudSession } from "../../src/api/connect";
 import {
@@ -201,6 +205,7 @@ describe("iCloudService", () => {
   beforeEach(() => {
     mocks.storage.clear();
     mocks.prefs.sessionCookie = "test-session-cookie";
+    mocks.extract.mockReset();
   });
 
   it("authenticate() stores webservices from the validate response", async () => {
@@ -221,7 +226,8 @@ describe("iCloudService", () => {
     expect(service.getWebserviceUrl("premiummailsettings")).toBe("https://p42.icloud.com");
   });
 
-  it("authenticate() throws iCloudFailedLoginError when the cookie is rejected", async () => {
+  it("authenticate() throws iCloudFailedLoginError when the cookie is rejected and no browser session exists", async () => {
+    mocks.extract.mockResolvedValue(null);
     const stub = stubAdapter((config) => {
       throw new AxiosError("denied", "401", config, {}, {
         data: {},
@@ -237,6 +243,119 @@ describe("iCloudService", () => {
     session.instance.defaults.adapter = stub.adapter;
 
     await expect(service.authenticate()).rejects.toBeInstanceOf(iCloudFailedLoginError);
-    await expect(service.authenticate()).rejects.toThrow(/Session expired/);
+  });
+
+  it("refreshes a stale cookie from the browser and retries once", async () => {
+    mocks.extract.mockResolvedValue({ header: "fresh=abc", source: "Firefox" });
+    let attempt = 0;
+    const stub = stubAdapter((config) => {
+      attempt++;
+      if (attempt === 1) {
+        throw new AxiosError("denied", "401", config, {}, {
+          data: {},
+          status: 401,
+          statusText: "Unauthorized",
+          headers: new AxiosHeaders(),
+          config,
+        });
+      }
+      return { data: { dsInfo: {}, webservices: { premiummailsettings: { url: "https://p42.icloud.com" } } } };
+    });
+    const service = new iCloudService();
+    await service.init();
+    const session = (service as unknown as { session: iCloudSession }).session;
+    session.instance.defaults.adapter = stub.adapter;
+
+    await service.authenticate();
+
+    expect(stub.calls).toHaveLength(2);
+    expect(stub.calls[1].headers.get("Cookie")).toBe("fresh=abc");
+    expect(mocks.storage.get("browserCookie")).toBe("fresh=abc");
+    expect(service.getWebserviceUrl("premiummailsettings")).toBe("https://p42.icloud.com");
+  });
+
+  it("authenticate(password) runs the SRP-6a flow: authorize prefetch → init → complete → accountLogin", async () => {
+    const service = new iCloudService("tester@icloud.com");
+    await service.init();
+    const session = (service as unknown as { session: iCloudSession }).session;
+
+    const stub = stubAdapter((config) => {
+      if (config.url?.includes("/signin/init")) {
+        return {
+          data: {
+            salt: Buffer.from("0123456789abcdef").toString("base64"),
+            b: Buffer.alloc(256, 7).toString("base64"),
+            c: "challenge-1",
+            iteration: 20000,
+            protocol: "s2k_fo",
+          },
+        };
+      }
+      if (config.url?.includes("/signin/complete")) {
+        return { headers: { "x-apple-session-token": "st-123" } };
+      }
+      if (config.url?.includes("/accountLogin")) {
+        return { data: { dsInfo: { hsaVersion: 1 }, webservices: { premiummailsettings: { url: "u" } } } };
+      }
+      return {};
+    });
+    session.instance.defaults.adapter = stub.adapter;
+
+    await service.authenticate("app-password");
+
+    const urls = stub.calls.map((c) => c.url ?? "");
+    expect(urls[0]).toContain("/authorize/signin");
+    expect(stub.calls[0].params).toMatchObject({ authVersion: "latest", skVersion: "7" });
+    expect(urls[1]).toContain("/signin/init");
+    expect(JSON.parse(String(stub.calls[1].data))).toMatchObject({
+      accountName: "tester@icloud.com",
+      protocols: ["s2k", "s2k_fo"],
+    });
+    expect(urls[2]).toContain("/signin/complete");
+    const completeBody = JSON.parse(String(stub.calls[2].data));
+    expect(completeBody.c).toBe("challenge-1");
+    expect(completeBody.m1).toBeTruthy();
+    expect(completeBody.m2).toBeTruthy();
+    expect(completeBody.trustTokens).toEqual([]);
+    expect(urls[3]).toContain("/accountLogin");
+  });
+
+  it("includes the stored trust token in the SRP complete payload", async () => {
+    mocks.storage.set("tester@icloud.com.session", JSON.stringify({ trustToken: "tt-9" }));
+    const service = new iCloudService("tester@icloud.com");
+    await service.init();
+    const session = (service as unknown as { session: iCloudSession }).session;
+
+    const stub = stubAdapter((config) => {
+      if (config.url?.includes("/signin/init")) {
+        return {
+          data: {
+            salt: Buffer.from("0123456789abcdef").toString("base64"),
+            b: Buffer.alloc(256, 7).toString("base64"),
+            c: "c",
+            iteration: 20000,
+            protocol: "s2k",
+          },
+        };
+      }
+      if (config.url?.includes("/accountLogin")) return { data: { dsInfo: {}, webservices: {} } };
+      return {};
+    });
+    session.instance.defaults.adapter = stub.adapter;
+
+    await service.authenticate("pw");
+    const completeBody = JSON.parse(String(stub.calls[2].data));
+    expect(completeBody.trustTokens).toEqual(["tt-9"]);
+  });
+
+  it("authenticate() without credentials or cookie fails", async () => {
+    mocks.prefs.sessionCookie = undefined;
+    mocks.extract.mockResolvedValue(null);
+    const service = new iCloudService();
+    await service.init();
+    const session = (service as unknown as { session: iCloudSession }).session;
+    session.instance.defaults.adapter = stubAdapter(() => ({}));
+
+    await expect(service.authenticate()).rejects.toThrow(/credentials/);
   });
 });

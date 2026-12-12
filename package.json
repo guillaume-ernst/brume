@@ -14,9 +14,25 @@
   ],
   "preferences": [
     {
+      "name": "appleID",
+      "title": "Apple ID",
+      "description": "Your iCloud email address. Used for real SRP-6a sign-in together with the password below.",
+      "type": "textfield",
+      "required": false,
+      "placeholder": "you@icloud.com"
+    },
+    {
+      "name": "applePassword",
+      "title": "iCloud Password",
+      "description": "Recommended: an app-specific password from account.apple.com (no 2FA needed). Your account password works too, but may prompt for 2FA.",
+      "type": "password",
+      "required": false,
+      "placeholder": "xxxx-xxxx-xxxx-xxxx"
+    },
+    {
       "name": "sessionCookie",
-      "title": "iCloud Session Cookie",
-      "description": "Paste the full 'Cookie' header from a logged-in icloud.com session. This bypasses the broken SRP login.",
+      "title": "iCloud Session Cookie (fallback)",
+      "description": "Optional fallback: paste the full 'Cookie' header from a logged-in icloud.com session. Used only when sign-in with the credentials above fails.",
       "type": "password",
       "required": false,
       "placeholder": "X-APPLE-WEBAUTH-USER=..."
@@ -52,6 +68,7 @@
     "@raycast/utils": "^2.3.3",
     "axios": "^1.22.0",
     "axios-cookiejar-support": "^7.0.0",
+    "fast-srp-hap": "^2.0.5",
     "tough-cookie": "6.1.0"
   },
   "devDependencies": {
@@ -59,12 +76,14 @@
     "@types/node": "26.6.5",
     "@types/react": "^19.3.3",
     "eslint": "^9.39.2",
+    "patch-package": "^8.0.0",
     "prettier": "^3.10.2",
     "react-devtools": "8.0.0",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
   },
   "scripts": {
+    "postinstall": "patch-package",
     "build": "ray build",
     "dev": "ray develop",
     "fix-lint": "ray lint --fix",

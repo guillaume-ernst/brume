@@ -25,3 +25,4 @@ export class iCloudAPIResponseError extends iCloudError {
 export class iCloudServiceNotActivatedError extends iCloudAPIResponseError {}
 export class iCloudFailedLoginError extends iCloudError {}
 export class iCloudNetworkError extends iCloudError {}
+export class iCloud2FAError extends iCloudError {}

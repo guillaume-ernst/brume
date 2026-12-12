@@ -1,0 +1,50 @@
+diff --git a/node_modules/fast-srp-hap/lib/srp.d.ts b/node_modules/fast-srp-hap/lib/srp.d.ts
+index 1205a97..c6e1420 100644
+--- a/node_modules/fast-srp-hap/lib/srp.d.ts
++++ b/node_modules/fast-srp-hap/lib/srp.d.ts
+@@ -145,6 +145,13 @@ export declare class SrpClient {
+      * @return {Buffer}
+      */
+     computeM1(): Buffer;
++    /**
++     * Gets the M2 value.
++     * This requires setting the server's public key {@see Client.setB}.
++     *
++     * @return {Buffer}
++     */
++    computeM2(): Buffer;
+     /**
+      * Checks the server was able to calculate M2.
+      * This requires setting the server's public key {@see Client.setB}.
+diff --git a/node_modules/fast-srp-hap/lib/srp.js b/node_modules/fast-srp-hap/lib/srp.js
+index 6926274..a3481dc 100644
+--- a/node_modules/fast-srp-hap/lib/srp.js
++++ b/node_modules/fast-srp-hap/lib/srp.js
+@@ -62,7 +62,7 @@ function getx(params, salt, I, P) {
+     assertIsBuffer(I, "identity (I)");
+     assertIsBuffer(P, "password (P)");
+     const hashIP = crypto_1.default.createHash(params.hash)
+-        .update(Buffer.concat([I, Buffer.from(":"), P]))
++        .update(Buffer.concat([Buffer.from(":"), P]))
+         .digest();
+     const hashX = crypto_1.default.createHash(params.hash)
+         .update(salt)
+@@ -363,6 +363,18 @@ class SrpClient {
+         }
+         return this._M1;
+     }
++    /**
++     * Gets the M2 value.
++     * This requires setting the server's public key {@see Client.setB}.
++     *
++     * @return {Buffer}
++     */
++    computeM2() {
++        if (this._M2 === undefined) {
++            throw new Error("incomplete protocol");
++        }
++        return this._M2;
++    }
+     /**
+      * Checks the server was able to calculate M2.
+      * This requires setting the server's public key {@see Client.setB}.
