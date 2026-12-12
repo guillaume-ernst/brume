@@ -1,5 +1,7 @@
 # Brume — Hide My Email for Raycast
 
+[![CI](https://github.com/guillaume-ernst/brume/actions/workflows/ci.yml/badge.svg)](https://github.com/guillaume-ernst/brume/actions/workflows/ci.yml)
+
 Tired of endlessly navigating through System Settings to create a new iCloud Hide My Email address? Brume lets you create, list and manage your aliases straight from Raycast.
 
 > **Fork note:** this project is an actively maintained continuation of [svenhofman's Hide My Email extension](https://github.com/svenhofman/hidemyemail-raycast-extension). Apple's SRP-based login no longer works, so Brume authenticates with **session cookie injection** instead.
@@ -81,6 +83,12 @@ A quick way to generate a new iCloud Hide My Email address.
 # Install dependencies
 npm install
 
+# Run unit tests
+npm test
+
+# Lint (ESLint flat config + Prettier)
+npm run lint
+
 # Build extension
 npm run build
 
@@ -90,6 +98,8 @@ npm run dev
 # Import into Raycast
 # Open Raycast → Extensions → Import Extension → Select this directory
 ```
+
+CI runs `npm run lint`, `npm test` and `npm run build` on every push and pull request.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for an overview of the codebase and [AGENTS.md](AGENTS.md) for agent-facing development notes.
 
