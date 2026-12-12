@@ -22,14 +22,6 @@ export class iCloudAPIResponseError extends iCloudError {
   }
 }
 
-export class iCloud2SARequiredError extends iCloudError {
-  constructor(appleID: string) {
-    const message = `Two-step authentication required for account: ${appleID}`;
-    super(message);
-  }
-}
-
 export class iCloudServiceNotActivatedError extends iCloudAPIResponseError {}
 export class iCloudFailedLoginError extends iCloudError {}
-export class iCloud2FAError extends iCloudError {}
 export class iCloudNetworkError extends iCloudError {}
