@@ -1,4 +1,9 @@
-# HideMyEmail Changelog
+# Brume Changelog
+
+## [Unreleased]
+
+### Changed
+- Renamed the extension to **Brume** and took over maintenance under `guillaume-ernst`
 
 ## [1.0.1] - 2026-01-14
 
