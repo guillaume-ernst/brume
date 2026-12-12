@@ -14,7 +14,7 @@ Two commands, both declared in `package.json` (`commands[]`):
 ## Commands
 
 ```bash
-npm install      # installs deps
+npm install      # installs deps, then postinstall applies patches/ via patch-package
 npm run dev      # ray develop — hot-reload into a running Raycast instance
 npm run build    # ray build — validates manifest, typechecks, bundles
 npm run lint     # ray lint (ESLint flat config + Prettier via @raycast/eslint-config 2.x)
@@ -26,7 +26,11 @@ Unit tests (vitest, `tests/` mirroring `src/`) cover `src/api/*` and `src/utils.
 
 ## Hard-won context — read before editing
 
-- **Authentication is session-cookie injection only.** The user pastes the full `Cookie` header of an authenticated `icloud.com` browser session into the `sessionCookie` preference (setup steps in README). `iCloudService.authenticate()` is just `POST /setup/ws/1/validate`. The legacy SRP + 2FA path was removed in December 2026 (Apple broke it permanently) — check `git log` if you ever need it as reference.
+- **Authentication chain, first success wins** (see `iCloudService.authenticate()`): stored session token reuse → SRP-6a password login → injected session cookie → browser-extracted cookie. Apple migrated to **SRP-6a in Oct 2024** (protocol `s2k_fo`); the working reference implementation is `timlaing/pyicloud` (`base.py`, `srp_password.py`) — check there first if auth breaks again.
+- **SRP-6a specifics vs the old flow**: `GET {auth}/authorize/signin` prefetch *before* `signin/init` (OAuth params incl. `authVersion=latest`, `skVersion=7`), and the `protocol` field in the init response picks the password derivation — `s2k` = `pbkdf2(sha256(pw).digest())`, `s2k_fo` = `pbkdf2(sha256(pw).hex().encode())`. See `hashPassword()` in `src/api/utils.ts`.
+- **App-specific passwords skip 2FA entirely** (create at account.apple.com) — the recommended setup. Account passwords work but may route through `TwoFactorAuthForm`.
+- **`patches/fast-srp-hap+2.0.5.patch`** adds `SrpClient.computeM2()` and drops `I` from `getx`'s `hashIP` (Apple's `no_username_in_x` variant). Upstream 2.0.5 has `computeM2`/RFC-5054 padding only on `SrpServer`, hence the patch. Applied by patch-package on postinstall.
+- **Browser cookie extraction** (`src/api/browser-cookies.ts`) writes the assembled header to LocalStorage `browserCookie` and is tried automatically when the injected cookie is rejected. Firefox `cookies.sqlite` is plaintext; Chromium-family (Chrome/Brave/Edge/Arc/Chromium) values are AES-128-CBC with a key from the `<Browser> Safe Storage` Keychain item (`security find-generic-password`) — macOS may prompt once. Safari (binarycookies + Full Disk Access) is not implemented.
 - **`npm audit` is expected to show ~10 vulnerabilities**, all transitive through `react-devtools@8` (dev-only peer of `@raycast/api`, never bundled into the built extension). No upstream fix exists. They are triaged in `audit-ci.jsonc` — don't try to `npm audit fix --force` (it would downgrade react-devtools to 1.x and break the peer requirement).
 - **Every `HideMyEmailService` call must send `Content-Type: application/json`** — Apple rejects requests without it (fixed in 1.0.1).
 - `getAllAdresses()` (sic — the typo is in the method name) hits `v2/hme/list`; all mutations hit `v1/hme/*` on the `premiummailsettings` webservice URL returned by `validateToken()`. Don't "fix" the typo without updating call sites.
@@ -46,12 +50,14 @@ Unit tests (vitest, `tests/` mirroring `src/`) cover `src/api/*` and `src/utils.
 
 ## Where things live
 
-- `src/api/connect.ts` — `iCloudService` + `iCloudSession`: axios instance, cookie jar, interceptors, session persistence, both auth paths, `getAuthHeaders()`
+- `src/api/connect.ts` — `iCloudService` + `iCloudSession`: axios instance, cookie jar, interceptors, session persistence, the auth chain (token reuse → SRP-6a → cookie → browser extraction), 2FA endpoints, `getAuthHeaders()`
+- `src/api/browser-cookies.ts` — iCloud cookie extraction from local browser stores (Firefox plaintext, Chromium-family AES via Keychain)
 - `src/api/hide-my-email.ts` — `HideMyEmailService`: thin wrapper over the `premiummailsettings` endpoints + `HideMyEmail`/`MetaData` types
 - `src/api/errors.ts` — `iCloudError` hierarchy + Apple error-code mappings
-- `src/api/utils.ts` — `getNestedHeader`, `hashPassword` (SRP only)
-- `src/components/Login.tsx` — auth gate rendered by both commands until an `iCloudService` is ready; shows a setup guide (open preferences / icloud.com) when no cookie is set or the session expired
-- `src/components/forms/` — `AddressForm`, `MetaDataForm` (built on `useForm` from `@raycast/utils`)
+- `src/api/utils.ts` — `getNestedHeader`, `hashPassword` (SRP `s2k`/`s2k_fo` derivation)
+- `src/components/Login.tsx` — auth gate rendered by both commands; state machine `loading → login | twoFactor | setup`; setup view offers preferences, `Import Session from Browser`, icloud.com
+- `src/components/forms/` — `AddressForm`, `MetaDataForm`, `LoginForm`, `TwoFactorAuthForm` (built on `useForm` from `@raycast/utils`)
+- `patches/` — patch-package patches (`fast-srp-hap+2.0.5`: `SrpClient.computeM2` + `no_username_in_x`)
 - `metadata/` — store screenshots (`brume-*.png`), `assets/extension-icon.png`
 - `audit-ci.jsonc` — npm-audit triage: allowlisted dev-only `react-devtools` advisories with notes and review expiry
 - See [ARCHITECTURE.md](ARCHITECTURE.md) for the request flow and data model.

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Brume is a two-command Raycast extension that wraps Apple's private iCloud web API for **Hide My Email** (HME). There is no public SDK: every call is an authenticated HTTP request to `*.icloud.com` endpoints reverse-engineered from the iCloud web app (via [pyiCloud](https://github.com/picklepete/pyicloud)).
+Brume is a two-command Raycast extension that wraps Apple's private iCloud web API for **Hide My Email** (HME). There is no public SDK: every call is an authenticated HTTP request to `*.icloud.com` endpoints reverse-engineered from the iCloud web app (reference implementation: [timlaing/pyicloud](https://github.com/timlaing/pyicloud)).
 
 ```
 list-emails.tsx ─┐
@@ -40,9 +40,16 @@ Thin endpoint wrapper. Reads hit `v2/hme/list`; writes hit `v1/hme/{generate,res
 
 ## Authentication
 
-**Session cookie — the only path.** The `sessionCookie` extension preference holds a raw `Cookie` header copied from an authenticated `icloud.com` session. `iCloudSession.init()` attaches it through a request interceptor scoped to `icloud.com`/`*.icloud.com` hosts, plus default `Origin`/`Referer`; the axios instance sets `maxRedirects: 0` so the cookie can never follow a redirect off-domain. `authenticate()` then just calls `POST setup.icloud.com/setup/ws/1/validate`. Success yields `data.webservices`, from which the HME service URL is read. The literal identity `"cookie-session-user"` namespaces the storage keys.
+`iCloudService.authenticate()` tries each mechanism in order; first success populates `data.webservices`:
 
-When no cookie is set (or the session expired), `components/Login.tsx` renders a setup guide with actions to open the extension preferences and `icloud.com`, instead of the original credentials form — the upstream SRP + 2FA flow (`idmsa.apple.com` signin, `accountLogin`, `verify/*`, `2sv/trust`) stopped working after Apple changed their crypto and was removed in December 2026. Git history preserves it if a working protocol is ever reverse-engineered again.
+1. **Stored session token** — if `sessionData.sessionToken` exists (previous SRP login), `POST /setup/ws/1/validate` reuses it.
+2. **SRP-6a password login** — with a password (preference `applePassword` or the interactive `LoginForm`): `GET {idmsa}/authorize/signin` → `POST {idmsa}/signin/init` (sends client public `A`, receives `salt`, `b`, `c`, `iteration`, `protocol`) → `POST {idmsa}/signin/complete` (`m1`/`m2` proofs + `trustTokens`) → `POST /setup/ws/1/accountLogin`. The `protocol` field selects the key derivation: `s2k` uses `sha256(pw).digest()` as the PBKDF2 input, `s2k_fo` (Apple's Oct 2024 SRP-6a variant) uses `sha256(pw).hex().encode()`. App-specific passwords skip 2FA; account passwords may require the `TwoFactorAuthForm` flow (`verify/trusteddevice/securitycode` → `2sv/trust` → re-login).
+3. **Injected session cookie** — the `sessionCookie` preference or the `browserCookie` LocalStorage entry, attached by a request interceptor scoped to `icloud.com`/`*.icloud.com` hosts (`maxRedirects: 0`, error logs redact `cookie`/`set-cookie`/`scnt`/`x-apple-*`).
+4. **Browser cookie extraction** — when the injected cookie is rejected, `browser-cookies.ts` reads the local browsers' cookie stores (Firefox `cookies.sqlite` plaintext; Chromium-family AES-128-CBC decrypted with the `<Browser> Safe Storage` Keychain item), persists the fresh header to `browserCookie`, and retries once.
+
+Storage keys are namespaced by `appleID` (`"<appleID>.session"`, `"<appleID>.cookies"`); cookie mode uses the literal identity `"cookie-session-user"`.
+
+When nothing works, `components/Login.tsx` renders a setup view offering the preferences (credentials or cookie), an `Import Session from Browser` action, and `icloud.com`.
 
 ## State & persistence
 
@@ -50,7 +57,9 @@ When no cookie is set (or the session expired), `components/Login.tsx` renders a
 |---|---|
 | `LocalStorage["<appleID>.session"]` | `sessionData`: harvested `X-Apple-*`/`scnt` tokens |
 | `LocalStorage["<appleID>.cookies"]` | serialized `tough-cookie` jar |
-| Extension preference `sessionCookie` | injected `Cookie` header (password field, stored by Raycast) |
+| Extension preference `appleID` / `applePassword` | SRP-6a credentials (password stored as Raycast password pref) |
+| Extension preference `sessionCookie` | manually injected `Cookie` header (fallback path) |
+| `LocalStorage["browserCookie"]` | cookie header extracted from a local browser |
 | Command preference `sortByCreationDate` | list ordering toggle |
 
 In-memory only: `webservices`, `data`/`dsInfo`, the alias list — re-fetched per command run.
@@ -73,6 +82,6 @@ Deactivation is reversible (`reactivate`); deletion requires the alias to be ina
 
 ## Constraints
 
-- Apple's API is private and can change without notice; every endpoint call is a potential breakage point.
-- Auth cookies are HttpOnly — the extension cannot help the user extract them; the README flow is manual by necessity.
-- Session lifetime is bounded by the browser session the cookie came from (~2 months with "Trust this browser"); expiry surfaces as `iCloudFailedLoginError("Session expired…")`.
+- Apple's API is private and can change without notice; every endpoint call is a potential breakage point. Auth protocol changed once already (SRP → SRP-6a, Oct 2024); `timlaing/pyicloud` is the community's fastest-moving reference.
+- App-specific passwords can be revoked by the user at account.apple.com; revocation surfaces as `iCloudFailedLoginError` on the next auth.
+- Cookie sessions expire with the browser session (~2 months with "Trust this browser"); the browser-extraction fallback refreshes automatically when the same browser still holds a live session.

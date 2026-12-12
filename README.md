@@ -4,53 +4,28 @@
 
 Tired of endlessly navigating through System Settings to create a new iCloud Hide My Email address? Brume lets you create, list and manage your aliases straight from Raycast.
 
-> **Fork note:** this project is an actively maintained continuation of [svenhofman's Hide My Email extension](https://github.com/svenhofman/hidemyemail-raycast-extension). Apple's SRP-based login no longer works, so Brume authenticates with **session cookie injection** instead.
+> **Fork note:** this project is an actively maintained continuation of [svenhofman's Hide My Email extension](https://github.com/svenhofman/hidemyemail-raycast-extension). Authentication uses Apple's current **SRP-6a** protocol (restored after the Oct 2024 migration, via the [timlaing/pyicloud](https://github.com/timlaing/pyicloud) reference), with a session-cookie fallback.
 
-## Setup (Required)
+## Setup
 
-Since Apple changed their authentication protocol, you must provide a browser session cookie:
+### Option 1 — Credentials (recommended)
 
-### Step 1: Extract Your Cookie
+1. Open Raycast, run any Brume command, press `Cmd + ,` to open **Extension Preferences**
+2. Fill in **Apple ID** with your iCloud email
+3. Fill in **iCloud Password** with an **app-specific password** created at [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords
+4. Run a command — sign-in is automatic from then on
 
-1. Open a **regular browser window** (not private/incognito — you want the longer session)
-2. Navigate to `https://icloud.com` and log in
-3. **Critical:** When prompted for 2FA, check **"Trust this browser"** (extends session to ~2 months)
-4. Open Developer Tools (`F12` or `Cmd+Option+I`)
-5. Go to the **Network** tab
-6. Click around in iCloud (open Mail, Drive, etc.) to generate some requests — or just refresh the page
-7. Find the cookie (see browser-specific instructions below)
+An app-specific password skips two-factor authentication entirely and can be revoked independently of your account. Your regular account password also works, but may prompt for a 2FA code on first login.
 
-#### Chrome
+### Option 2 — Browser session (fallback)
 
-1. In the Network tab, click any request to `icloud.com` or `setup.icloud.com`
-2. In the right panel, click the **Headers** tab
-3. Scroll down to the **Request Headers** section (not Response Headers!)
-4. Find the row labeled `cookie:` — right-click it → **Copy value**
+If credential login fails (e.g., Apple changed the protocol again):
 
-#### Safari
+1. Sign in to `icloud.com` in your browser (check **"Trust this browser"** at 2FA for a ~2-month session)
+2. Run a Brume command → on the setup screen, press `Cmd + I` (**Import Session from Browser**) — supported: Firefox, Chrome, Brave, Edge, Arc, Chromium. macOS may prompt once for Keychain access ("Safe Storage").
+3. Alternatively, paste the full `Cookie` header of an `icloud.com` request (DevTools → Network tab → Request Headers) into the **iCloud Session Cookie** preference.
 
-1. In the Network tab, click any request (e.g., `getToken`, `getFamilyDetails`, or anything to `setup.icloud.com`)
-2. A details panel will appear
-3. Look for **Request Headers**
-4. Find the `Cookie:` line and copy everything after it
-
-> **Note:** `document.cookie` in the Console won't work — Apple's auth cookies are HttpOnly and invisible to JavaScript. You must use the Network tab.
-
-### Step 2: Configure the Extension
-
-1. Open Raycast
-2. Search for "Brume" and run any command
-3. Press `Cmd + ,` to open **Extension Preferences**
-4. Paste your cookie into the **"iCloud Session Cookie"** field
-5. Press `Esc` and run the command again
-
-### Refreshing the Cookie
-
-When the extension shows *"Session expired"*:
-
-1. Repeat **Step 1** above
-2. Press `Cmd + ,` while the extension is active
-3. Paste the new cookie and run again
+The imported cookie refreshes automatically as long as the same browser session stays alive.
 
 ---
 
