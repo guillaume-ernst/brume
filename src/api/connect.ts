@@ -250,10 +250,9 @@ export class iCloudService {
         return; // Success - skip all SRP logic
       } catch (error) {
         // Cookie expired or invalid
-        throw new iCloudFailedLoginError(
-          "Session expired. Please update your Cookie in Preferences (Cmd+,).",
-          { cause: error }
-        );
+        throw new iCloudFailedLoginError("Session expired. Please update your Cookie in Preferences (Cmd+,).", {
+          cause: error,
+        });
       }
     }
 
