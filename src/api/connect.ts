@@ -39,6 +39,7 @@ export class iCloudSession {
     "x-apple-id-session-id": "sessionID",
     "x-apple-session-token": "sessionToken",
     "x-apple-twosv-trust-token": "trustToken",
+    "x-apple-auth-attributes": "authAttributes",
     scnt: "scnt",
   };
 
@@ -224,6 +225,9 @@ export class iCloudService {
   static HOME_ENDPOINT: string = "https://www.icloud.com";
   static SETUP_ENDPOINT: string = "https://setup.icloud.com/setup/ws/1";
   static WIDGET_KEY: string = "d39ba9916b7251055b22c7f910e2ea796ee65e98b2ddecea8f5dde8d9d1a815d";
+  // Apple's bot shield (appleauth_shld cookie) rejects non-browser user agents on idmsa endpoints
+  static USER_AGENT: string =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3.1 Safari/605.1.15";
 
   private appleID: string;
   private clientID: string;
@@ -260,6 +264,7 @@ export class iCloudService {
     Object.assign(this.session.instance.defaults.headers.common, {
       Origin: iCloudService.HOME_ENDPOINT,
       Referer: `${iCloudService.HOME_ENDPOINT}/`,
+      "User-Agent": iCloudService.USER_AGENT,
     });
   }
 
@@ -502,6 +507,16 @@ export class iCloudService {
     headers.set("X-Apple-OAuth-Response-Type", "code");
     headers.set("X-Apple-OAuth-State", this.clientID);
     headers.set("X-Apple-Widget-Key", iCloudService.WIDGET_KEY);
+    // Bot-shield fingerprint + frame id: required on idmsa auth calls (503 otherwise)
+    headers.set("X-Apple-Frame-Id", this.clientID);
+    headers.set(
+      "X-Apple-FD-Client-Info",
+      JSON.stringify({ U: iCloudService.USER_AGENT, L: "en-US", Z: "GMT+00:00", V: "1.1", F: "" }),
+    );
+    headers.set("Referer", iCloudService.AUTH_ENDPOINT);
+    if (this.sessionData?.authAttributes) {
+      headers.set("X-Apple-Auth-Attributes", this.sessionData.authAttributes as string);
+    }
 
     if (addSessionData) {
       if (this.sessionData?.scnt) {

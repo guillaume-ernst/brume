@@ -311,6 +311,10 @@ describe("iCloudService", () => {
       accountName: "tester@icloud.com",
       protocols: ["s2k", "s2k_fo"],
     });
+    // Apple's bot shield requires a browser UA + FD client info on idmsa calls
+    expect(stub.calls[1].headers.get("X-Apple-FD-Client-Info")).toContain("Safari");
+    expect(stub.calls[1].headers.get("X-Apple-Frame-Id")).toBeTruthy();
+    expect(stub.calls[1].headers.get("Referer")).toBe("https://idmsa.apple.com/appleauth/auth");
     expect(urls[2]).toContain("/signin/complete");
     const completeBody = JSON.parse(String(stub.calls[2].data));
     expect(completeBody.c).toBe("challenge-1");
