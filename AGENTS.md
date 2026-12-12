@@ -31,7 +31,7 @@ There are no tests. Verification = `npm run lint` + `npm run build`, then manual
 - `getAllAdresses()` (sic — the typo is in the method name) hits `v2/hme/list`; all mutations hit `v1/hme/*` on the `premiummailsettings` webservice URL returned by `validateToken()`. Don't "fix" the typo without updating call sites.
 - An axios interceptor **resolves HTTP 409 instead of rejecting** — Apple uses 409 for "action needed" responses; requests then inspect `response.data.success`.
 - Session data and the tough-cookie jar persist in Raycast `LocalStorage` under `<appleID>.session` / `<appleID>.cookies` (literal key `"cookie-session-user"` in cookie mode).
-- **Never log the session cookie or `X-Apple-*` tokens.** The second axios response interceptor dumps full request headers on errors — keep that in mind before enabling it in shared logs or extending it.
+- **The session cookie is scoped to iCloud hosts.** It's attached by a request interceptor only when the target hostname is `icloud.com`/`*.icloud.com`, and the axios instance sets `maxRedirects: 0` so it can never ride a redirect off-domain. The error logger redacts `cookie`/`set-cookie`/`scnt`/`x-apple-*` headers — never log them raw.
 - React Strict Mode mounts `useEffect`s twice; components guard one-shot async work with an `effectRan` ref (see `Login.tsx`, `AddressForm.tsx`). Keep that pattern when adding mount-time effects.
 
 ## Conventions

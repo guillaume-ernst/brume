@@ -40,7 +40,7 @@ Thin endpoint wrapper. Reads hit `v2/hme/list`; writes hit `v1/hme/{generate,res
 
 ## Authentication
 
-**Session cookie — the only path.** The `sessionCookie` extension preference holds a raw `Cookie` header copied from an authenticated `icloud.com` session. `iCloudSession.init()` sets it as a default `Cookie` header (plus `Origin`/`Referer`); `authenticate()` then just calls `POST setup.icloud.com/setup/ws/1/validate`. Success yields `data.webservices`, from which the HME service URL is read. The literal identity `"cookie-session-user"` namespaces the storage keys.
+**Session cookie — the only path.** The `sessionCookie` extension preference holds a raw `Cookie` header copied from an authenticated `icloud.com` session. `iCloudSession.init()` attaches it through a request interceptor scoped to `icloud.com`/`*.icloud.com` hosts, plus default `Origin`/`Referer`; the axios instance sets `maxRedirects: 0` so the cookie can never follow a redirect off-domain. `authenticate()` then just calls `POST setup.icloud.com/setup/ws/1/validate`. Success yields `data.webservices`, from which the HME service URL is read. The literal identity `"cookie-session-user"` namespaces the storage keys.
 
 When no cookie is set (or the session expired), `components/Login.tsx` renders a setup guide with actions to open the extension preferences and `icloud.com`, instead of the original credentials form — the upstream SRP + 2FA flow (`idmsa.apple.com` signin, `accountLogin`, `verify/*`, `2sv/trust`) stopped working after Apple changed their crypto and was removed in December 2026. Git history preserves it if a working protocol is ever reverse-engineered again.
 

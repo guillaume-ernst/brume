@@ -52,12 +52,21 @@ export class iCloudSession {
       axios.create({
         jar: this.jar,
         timeout: 5000,
+        // Never follow redirects: the injected session cookie must never leak to another host
+        maxRedirects: 0,
       }),
     );
 
-    // COOKIE BYPASS: Inject session cookie from preferences
+    // COOKIE BYPASS: Inject session cookie from preferences, scoped to iCloud hosts only
     if (prefs.sessionCookie) {
-      this.instance.defaults.headers.common["Cookie"] = prefs.sessionCookie;
+      const sessionCookie = prefs.sessionCookie;
+      this.instance.interceptors.request.use((config) => {
+        const host = new URL(config.url ?? "", iCloudService.HOME_ENDPOINT).hostname;
+        if (host === "icloud.com" || host.endsWith(".icloud.com")) {
+          config.headers.set("Cookie", sessionCookie);
+        }
+        return config;
+      });
       this.instance.defaults.headers.common["Origin"] = "https://www.icloud.com";
       this.instance.defaults.headers.common["Referer"] = "https://www.icloud.com/";
     }
@@ -85,7 +94,8 @@ export class iCloudSession {
         console.log("Request URL:", error.config.url);
         console.log("Request Headers:");
         for (const key in error.config.headers) {
-          console.log(`${key}: ${error.config.headers[key]}`);
+          const sensitive = /^(cookie|set-cookie|scnt|x-apple-)/i.test(key);
+          console.log(`${key}: ${sensitive ? "[redacted]" : error.config.headers[key]}`);
         }
         console.log("------- Response -------");
         const response = error?.response;
