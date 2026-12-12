@@ -12,10 +12,10 @@ Tired of endlessly navigating through System Settings to create a new iCloud Hid
 
 1. Open Raycast, run any Brume command, press `Cmd + ,` to open **Extension Preferences**
 2. Fill in **Apple ID** with your iCloud email
-3. Fill in **iCloud Password** with an **app-specific password** created at [account.apple.com](https://account.apple.com) → Sign-In and Security → App-Specific Passwords
-4. Run a command — sign-in is automatic from then on
+3. Fill in **iCloud Password** with your account password — or leave it empty and sign in through the form the first time
+4. Enter the 2FA code once when prompted
 
-An app-specific password skips two-factor authentication entirely and can be revoked independently of your account. Your regular account password also works, but may prompt for a 2FA code on first login.
+After one trusted login the session persists (≈2 months) and renews silently; 2FA is typically not asked again. Note: app-specific passwords are currently rejected by Apple's sign-in endpoint on some accounts (`-20101`) — if that's you, use your account password.
 
 ### Option 2 — Browser session (fallback)
 

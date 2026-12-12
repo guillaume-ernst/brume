@@ -24,7 +24,7 @@
     {
       "name": "applePassword",
       "title": "iCloud Password",
-      "description": "Recommended: an app-specific password from account.apple.com (no 2FA needed). Your account password works too, but may prompt for 2FA.",
+      "description": "Your iCloud account password (2FA code asked once). App-specific passwords are rejected by Apple's sign-in endpoint on some accounts.",
       "type": "password",
       "required": false,
       "placeholder": "xxxx-xxxx-xxxx-xxxx"

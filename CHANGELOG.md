@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- Real authentication is back: **SRP-6a** sign-in (Apple's post-Oct-2024 protocol, ported from `timlaing/pyicloud`) with `appleID` + `applePassword` preferences — app-specific passwords skip 2FA
+- Real authentication is back: **SRP-6a** sign-in (Apple's post-Oct-2024 protocol, ported from `timlaing/pyicloud`) with `appleID` + `applePassword` preferences — account password + one-time 2FA; app-specific passwords may be rejected by Apple's sign-in endpoint
 - `LoginForm` / `TwoFactorAuthForm` are back for interactive sign-in and 2FA codes
 - **Import Session from Browser** (`Cmd+I` on the setup screen, or automatic on cookie expiry): reads the iCloud session cookie from local Firefox (plaintext) or Chromium-family browsers (Chrome/Brave/Edge/Arc — AES-128-CBC decrypted via the `<Browser> Safe Storage` Keychain item)
 
